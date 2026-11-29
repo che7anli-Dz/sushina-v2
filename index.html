@@ -38,7 +38,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 @keyframes decoFloat{from{transform:rotate(var(--r,0deg)) translateY(-9px)}to{transform:rotate(calc(var(--r,0deg) + 2.5deg)) translateY(11px)}}
 main,footer{position:relative;z-index:1}
 @media(max-width:640px){.bg-deco img{max-width:235px}}
-.script{font-family:'Great Vibes',cursive;font-weight:400}
+.script{font-family:'Cairo',sans-serif;font-weight:800;letter-spacing:.01em}
 .serif-i{font-family:'Playfair Display',serif;font-style:italic}
 
 /* ---------- Loader ---------- */
@@ -820,7 +820,7 @@ body.has-cart #toast{bottom:96px}
           <button class="btn btn-ghost hidden" id="edDelete" style="color:var(--pink2);border-color:rgba(231,84,128,.4)">امسحي الطبق</button>
         </div>
       </div>
-      <h4 style="font-size:16px;font-weight:800;margin:20px 0 10px">الأطباق الحالية — عدّلي السعر، التوفر، ولا امسحي</h4>
+      <h4 style="font-size:16px;font-weight:800;margin:20px 0 10px">الأطباق الحالية — «عدّلي» تعمّر الفورم لفوق بمعلومات الطبق</h4>
       <div class="owner-list" id="ownerList"></div>
       <div class="form-sec">
         <h4>زيدي صنف جديد</h4>
@@ -1288,7 +1288,7 @@ function sv2RenderOwnerList(){
   host.innerHTML = DISHES.map(function(d){
     var c = catById(d.cat);
     var off = (d.active === false || d.hidden);
-    return '<div class="o-row"><div class="nm">' + d.ar + '<small>' + (c ? c.ar : d.cat) + (d.min > 1 ? ' • من ' + d.min + ' قطع' : '') + '</small></div>' +
+    return '<div class="o-row" data-orow="' + d.id + '"><div class="nm">' + d.ar + '<small>' + (c ? c.ar : d.cat) + (d.min > 1 ? ' • من ' + d.min + ' قطع' : '') + '</small></div>' +
       '<input type="number" min="0" step="10" value="' + (d.price == null ? "" : d.price) + '" data-oprice="' + d.id + '" aria-label="سعر ' + d.ar + '">' +
       '<button class="tg' + (off ? " off" : "") + '" data-otoggle="' + d.id + '">' + (off ? "مخفي" : "متوفر") + '</button>' +
       '<button class="tg" data-oedit="' + d.id + '">عدّلي</button>' +
@@ -1382,20 +1382,25 @@ function sv2ResetDishForm(){
   var del = $("#edDelete"); del.classList.add("hidden"); del.removeAttribute("data-armed"); del.textContent = "امسحي الطبق";
   $("#edTitle").textContent = "زيدي طبق جديد";
 }
+/* ---------- Edit a dish — fills the TOP form (the same "new dish" form), like the old system ---------- */
 function sv2EditDish(id){
   var d = dishById(id); if(!d) return;
-  sv2ResetDishForm();
   $("#edId").value = d.id;
-  $("#edAr").value = d.ar || ""; $("#edFr").value = d.fr || ""; $("#edDesc").value = d.desc || "";
+  $("#edAr").value = d.ar || "";
+  $("#edFr").value = d.fr || "";
+  $("#edDesc").value = d.desc || "";
   $("#edPrice").value = (d.price == null ? "" : d.price);
   $("#edMin").value = d.min || 1;
-  $("#edCat").value = d.cat;
+  sv2FillCatSelect(d.cat);
   $("#edActive").value = (d.active === false || d.hidden) ? "0" : "1";
   _editImgs = (d.imgs && d.imgs.length) ? d.imgs.slice() : ((d.img && d.img !== "LOGO") ? [d.img] : []);
-  _editNew = []; sv2RenderEditPhotos();
-  $("#edDelete").classList.remove("hidden");
-  $("#edTitle").textContent = "عدّلي الطبق";
-  $("#edTitle").scrollIntoView({behavior:"smooth", block:"start"});
+  _editNew = [];
+  sv2RenderEditPhotos();
+  $("#edTitle").textContent = "تعديل الطبق — " + (d.ar || d.fr || "");
+  var del = $("#edDelete");
+  del.classList.remove("hidden"); del.removeAttribute("data-armed"); del.textContent = "امسحي الطبق";
+  var t = $("#edTitle"); if(t) t.scrollIntoView({behavior:"smooth", block:"start"});
+  toast("راني عمّرت الفورم لفوق بمعلومات «" + (d.ar || "") + "» — بدّلي واضغطي حفظ");
 }
 $("#edPhotos").addEventListener("click", function(e){
   var b = e.target;
