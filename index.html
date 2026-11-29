@@ -330,7 +330,7 @@ footer{background:rgba(255,245,247,.28);border-top:1px solid var(--line);padding
 body.has-cart .wa-float{opacity:0;pointer-events:none;transform:scale(.6)}
 body.has-cart #toast{bottom:96px}
 
-/* Floating cart bar — tap goes straight to WhatsApp */
+/* Floating cart bar — tap the total/count to open the order sheet; the WhatsApp pill goes straight to checkout */
 #cartBar{position:fixed;bottom:16px;left:50%;transform:translate(-50%,130px);z-index:85;display:flex;align-items:center;gap:13px;background:#E75480;color:#fff;border-radius:99px;padding:9px 10px 9px 20px;box-shadow:0 18px 42px rgba(231,84,128,.35);transition:transform .38s cubic-bezier(.32,.72,.28,1);max-width:calc(100vw - 20px);font-weight:800;border:1px solid rgba(255,255,255,.25)}
 #cartBar.on{transform:translate(-50%,0)}
 #cartBar:hover{background:#D63F6F}
@@ -340,6 +340,19 @@ body.has-cart #toast{bottom:96px}
 #cartBar .cb-go{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);padding:10px 17px;border-radius:99px;font-size:14.5px;white-space:nowrap;flex-shrink:0}
 #cartBar .cb-go svg{width:20px;height:20px;fill:#fff}
 @media(max-width:480px){#cartBar{gap:9px;padding-inline-start:14px}#cartBar .cb-t{font-size:13.5px}#cartBar .cb-t b{font-size:15px}#cartBar .cb-go{padding:9px 13px;font-size:13.5px}}
+
+/* Cart sheet — order review lines */
+.cart-list{display:flex;flex-direction:column;gap:9px;margin-top:12px}
+.c-row{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.c-row .nm{flex:1;min-width:0}
+.c-row .nm b{display:block;font-size:14.5px;font-weight:800;line-height:1.4}
+.c-row .nm small{color:var(--faint);font-size:12px;font-weight:600}
+.c-row .stepper{flex-shrink:0}
+.c-row .lt{font-weight:900;color:var(--gold2);white-space:nowrap;font-size:15px}
+.c-row .del{color:var(--pink2);font-size:16px;width:36px;height:36px;display:grid;place-items:center;flex-shrink:0;border-radius:50%}
+.c-row .del:hover{background:rgba(242,167,187,.25)}
+.cart-total-row{display:flex;justify-content:space-between;align-items:center;margin:16px 0 14px;padding-top:14px;border-top:1px dashed var(--line);font-size:16px;font-weight:800}
+.cart-total-row b{color:var(--gold2);font-size:20px;font-weight:900}
 
 /* ---------- Responsive ---------- */
 @media(max-width:1020px){
@@ -701,11 +714,26 @@ body.has-cart #toast{bottom:96px}
 <div class="overlay" id="overlay"></div>
 
 <!-- Floating cart bar -->
-<button id="cartBar" type="button" aria-label="أكدي الطلب في واتساب">
+<button id="cartBar" type="button" aria-label="شوفي طلبك — نقصي، امسحي، ولا أكدي في واتساب">
   <span class="cb-n" id="cbCount">0</span>
   <span class="cb-t">المجموع: <b id="cbTotal">0 دج</b></span>
   <span class="cb-go"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.9 1.5 2 2.4 1.4 1.2 2.5 1.6 2.9 1.7.3.2.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.2z"/></svg>اطلبي في واتساب</span>
 </button>
+
+<!-- Cart sheet — review the order: decrease, remove, or confirm -->
+<div class="modal" id="cartModal" role="dialog" aria-modal="true">
+  <div class="box" style="width:min(560px,100%)">
+    <div class="close-row"><button class="xbtn" data-close aria-label="إغلاق">✕</button></div>
+    <div style="padding:0 24px 26px">
+      <h3 style="font-size:22px;font-weight:900;margin-bottom:2px">طلبك</h3>
+      <p style="color:var(--muted);font-size:14px">نقصي الكمية، امسحي طبق، ولا أكدي الطلب في واتساب.</p>
+      <div class="cart-list" id="cartList"></div>
+      <div class="cart-total-row"><span>المجموع الكلي</span><b id="cartSheetTotal">0 دج</b></div>
+      <button class="btn btn-gold wfull" id="cartCheckout">اطلبي في واتساب</button>
+      <button class="btn btn-ghost wfull" data-close style="margin-top:9px">إغلاق — كمّلي التسوق</button>
+    </div>
+  </div>
+</div>
 
 <!-- Dish modal -->
 <div class="modal" id="dishModal" role="dialog" aria-modal="true">
@@ -745,33 +773,81 @@ body.has-cart #toast{bottom:96px}
   </div>
 </div>
 
+<!-- Owner code gate -->
+<div class="modal" id="codeModal" role="dialog" aria-modal="true">
+  <div class="box" style="width:min(440px,100%)">
+    <div class="close-row"><button class="xbtn" data-close aria-label="إغلاق">✕</button></div>
+    <div style="padding:0 24px 26px">
+      <h3 style="font-size:22px;font-weight:900;margin-bottom:6px">👑 لوحة المالكة</h3>
+      <p style="color:var(--muted);font-size:14.5px">دخّلي الكود باش تعدّلي القائمة<br><span dir="ltr" style="font-size:13px">Entre ton code pour modifier le menu</span></p>
+      <div class="fld" style="margin-top:14px"><label for="ownCode">الكود — <span dir="ltr">Code</span></label><input id="ownCode" type="password" placeholder="••••••••" autocomplete="off"></div>
+      <p id="ownErr" style="display:none;color:var(--pink2);font-weight:800;font-size:14px;margin-bottom:10px"></p>
+      <button class="btn btn-gold wfull" id="ownLogin">دخول — <span dir="ltr">Entrer</span></button>
+    </div>
+  </div>
+</div>
+
 <!-- Owner panel -->
 <div class="modal" id="ownerModal" role="dialog" aria-modal="true">
   <div class="box" style="width:min(760px,100%)">
     <div class="close-row"><button class="xbtn" data-close aria-label="إغلاق">✕</button></div>
     <div style="padding:0 24px 26px">
-      <h3 style="font-size:22px;font-weight:900;margin-bottom:8px">لوحة المالكة — تعديل القائمة</h3>
-      <p class="owner-note">هاذي نسخة معاينة: التعديلات تتبدل في الصفحة درك، بصح ما تتحفظش كي تتسكر الصفحة. في النسخة النهائية تتربط بنفس نظام المنيو الحالي وتتحفظ دايماً.</p>
+      <h3 style="font-size:22px;font-weight:900;margin-bottom:8px">👑 لوحة المالكة — تعديل القائمة</h3>
+      <p class="owner-note">التعديلات هنا تتحفظ في هاذ الموقع برك وتبان عند الزبونات أوتوماتيك — الموقع القديم ما يتأثرش بيها.</p>
       <div class="form-sec" style="border:none;margin-top:0;padding-top:0">
-        <h4>زيدي طبق جديد</h4>
-        <div class="fld"><label for="nwName">اسم الطبق (عربي)</label><input id="nwName" type="text" placeholder="مثال: ماكي سلمون خاص"></div>
+        <h4 id="edTitle">زيدي طبق جديد</h4>
+        <input type="hidden" id="edId">
+        <div class="fld"><label for="edAr">اسم الطبق (عربي)</label><input id="edAr" type="text" placeholder="مثال: ماكي سلمون خاص"></div>
+        <div class="fld"><label for="edFr">Nom du plat (français)</label><input id="edFr" type="text" dir="ltr" placeholder="Ex : Maki saumon spécial"></div>
+        <div class="fld"><label for="edDesc">الوصف / المكونات</label><textarea id="edDesc" placeholder="وصف قصير يبان في الكارت"></textarea></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:11px">
-          <div class="fld"><label for="nwPrice">السعر (دج)</label><input id="nwPrice" type="number" min="0" step="10" placeholder="200"></div>
-          <div class="fld"><label for="nwCat">الصنف</label><select id="nwCat"></select></div>
+          <div class="fld"><label for="edPrice">السعر (دج)</label><input id="edPrice" type="number" min="0" step="10" placeholder="200"></div>
+          <div class="fld"><label for="edMin">أقل كمية للطلب</label><input id="edMin" type="number" min="1" step="1" value="1"></div>
         </div>
-        <div class="fld"><label for="nwMin">أقل كمية للطلب</label>
-          <select id="nwMin"><option value="1">بالحبة (1)</option><option value="6">من 6 قطع (×6)</option><option value="8">من 8 قطع (×8)</option></select>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:11px">
+          <div class="fld"><label for="edCat">الصنف</label><select id="edCat"></select></div>
+          <div class="fld"><label for="edActive">الحالة</label><select id="edActive"><option value="1">متوفر — يبين في القائمة</option><option value="0">مخفي</option></select></div>
         </div>
-        <button class="btn btn-gold" id="nwAdd">+ زيدي الطبق</button>
+        <div class="fld"><label>تصاور الطبق — حتى 5، الأولى هي الغلاف</label>
+          <div id="edPhotos" style="display:flex;gap:9px;flex-wrap:wrap;margin-bottom:9px"></div>
+          <input id="edPhoto" type="file" accept="image/*">
+          <small id="edPhotoHint" style="display:block;color:var(--faint);font-size:12.5px;margin-top:5px">بلا تصويرة، الطبق يبين باللوغو.</small>
+        </div>
+        <div style="display:flex;gap:9px;flex-wrap:wrap">
+          <button class="btn btn-gold" id="edSave">حفظ الطبق</button>
+          <button class="btn btn-ghost" id="edReset">طبق جديد</button>
+          <button class="btn btn-ghost hidden" id="edDelete" style="color:var(--pink2);border-color:rgba(231,84,128,.4)">امسحي الطبق</button>
+        </div>
       </div>
-      <h4 style="font-size:16px;font-weight:800;margin:20px 0 10px">الأطباق الحالية — عدّلي السعر ولا خفي/بيّني</h4>
+      <h4 style="font-size:16px;font-weight:800;margin:20px 0 10px">الأطباق الحالية — عدّلي السعر، التوفر، ولا امسحي</h4>
       <div class="owner-list" id="ownerList"></div>
+      <div class="form-sec">
+        <h4>زيدي صنف جديد</h4>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:11px">
+          <div class="fld"><label for="ncFr">Nom (français)</label><input id="ncFr" type="text" dir="ltr" placeholder="Ex : Nouveautés"></div>
+          <div class="fld"><label for="ncAr">الاسم (عربي)</label><input id="ncAr" type="text" placeholder="مثال: جديدنا"></div>
+        </div>
+        <button class="btn btn-gold" id="ncAdd">+ زيدي الصنف</button>
+      </div>
+      <div class="form-sec">
+        <h4>إعدادات المحل</h4>
+        <div class="fld"><label for="setName">اسم المحل</label><input id="setName" type="text"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:11px">
+          <div class="fld"><label for="setIg">إنستغرام (بلا @)</label><input id="setIg" type="text" dir="ltr" placeholder="sushina.sushi"></div>
+          <div class="fld"><label for="setWa">رقم واتساب (بالصيغة الدولية)</label><input id="setWa" type="tel" dir="ltr" placeholder="213562643800"></div>
+        </div>
+        <div class="fld"><label for="setRulesFr">قواعد الطلب (فرنسي — وحدة في كل سطر)</label><textarea id="setRulesFr" dir="ltr"></textarea></div>
+        <div class="fld"><label for="setRulesAr">قواعد الطلب (عربي — وحدة في كل سطر)</label><textarea id="setRulesAr"></textarea></div>
+        <button class="btn btn-gold" id="setSave">حفظ الإعدادات</button>
+      </div>
+      <button class="btn btn-ghost wfull" id="ownLogout" style="margin-top:20px">خروج من وضع المالكة</button>
     </div>
   </div>
 </div>
 
 <div id="toast" role="status"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 /* ================= Data — her real menu, from her own posters ================= */
 var CATS = [
@@ -847,7 +923,7 @@ function $$(s){return Array.prototype.slice.call(document.querySelectorAll(s))}
 function fmt(n){return n.toString() + " دج"}
 function dishById(id){for(var i=0;i<DISHES.length;i++) if(DISHES[i].id===id) return DISHES[i]; return null}
 function catById(id){for(var i=0;i<CATS.length;i++) if(CATS[i].id===id) return CATS[i]; return null}
-function imgOf(d){return d.img || ("assets/photos/" + d.id + ".jpg")}
+function imgOf(d){ if(d.img === "LOGO") return "assets/logo.jpg"; return d.img || ("assets/photos/" + d.id + ".jpg"); }
 var cart = {};
 var activeCat = "all", query = "";
 
@@ -937,6 +1013,27 @@ function renderCart(){
   $("#cbTotal").textContent = fmt(cartTotal());
   $("#cartBar").classList.toggle("on", ids.length > 0);
   document.body.classList.toggle("has-cart", ids.length > 0);
+  renderCartSheet();
+  if(!ids.length){ var cm = $("#cartModal"); if(cm && cm.classList.contains("on")) closeAll(); }
+}
+
+/* Cart sheet — same cart state, same setQty/steppers as the cards */
+function renderCartSheet(){
+  var host = $("#cartList"); if(!host) return;
+  host.innerHTML = Object.keys(cart).map(function(id){
+    var d = dishById(id); if(!d) return "";
+    var q = cart[id];
+    return '<div class="c-row"><div class="nm"><b>' + d.ar + '</b><small>' + fmt(d.price) + (d.min > 1 ? ' للقطعة' : ' للحبة') + '</small></div>' +
+      '<div class="stepper"><button data-dec="' + id + '" aria-label="نقصان">−</button><span class="qv">' + q + (d.min > 1 ? '<small>قطعة</small>' : '<small>حبة</small>') + '</span><button data-inc="' + id + '" aria-label="زيادة">+</button></div>' +
+      '<span class="lt">' + fmt(d.price * q) + '</span>' +
+      '<button class="del" data-del="' + id + '" aria-label="مسح ' + d.ar + ' من الطلب">✕</button></div>';
+  }).join("");
+  var tt = $("#cartSheetTotal"); if(tt) tt.textContent = fmt(cartTotal());
+}
+function openCartSheet(){
+  if(!Object.keys(cart).length) return;
+  renderCartSheet();
+  openModal("#cartModal");
 }
 
 /* ================= Modals ================= */
@@ -983,20 +1080,11 @@ function checkout(){
   toast("تفتح واتساب — ابعثي الرسالة باش يتأكد طلبك");
 }
 
-/* ================= Owner panel ================= */
-function renderOwner(){
-  $("#nwCat").innerHTML = CATS.map(function(c){ return '<option value="' + c.id + '">' + c.ar + '</option>'; }).join("");
-  $("#ownerList").innerHTML = DISHES.map(function(d){
-    return '<div class="o-row"><div class="nm">' + d.ar + '<small>' + catById(d.cat).ar + (d.min>1 ? ' • من ' + d.min + ' قطع' : '') + '</small></div>' +
-      '<input type="number" min="0" step="10" value="' + d.price + '" data-price="' + d.id + '" aria-label="سعر ' + d.ar + '">' +
-      '<button class="tg' + (d.hidden ? " off" : "") + '" data-toggle="' + d.id + '">' + (d.hidden ? "مخفي" : "يبين") + '</button>' +
-      '<button class="del" data-del="' + d.id + '" aria-label="حذف">✕</button></div>';
-  }).join("");
-}
+/* ================= Owner panel — cloud (sv2) logic lives in the last script ================= */
 var taps = [];
 function brandTapped(){
   var now = Date.now(); taps = taps.filter(function(t){ return now - t < 1800; }); taps.push(now);
-  if(taps.length >= 4){ taps = []; renderOwner(); openModal("#ownerModal"); }
+  if(taps.length >= 4){ taps = []; if(window.sv2Gate) window.sv2Gate(); else toast("لوحة المالكة ما توفراتش — عاودي حمّلي الصفحة", true); }
 }
 
 /* ================= Quotes slider ================= */
@@ -1014,16 +1102,16 @@ document.addEventListener("click", function(e){
   var t = e.target;
   function closestAttr(attr){ var el = t; while(el && el !== document){ if(el.getAttribute && el.getAttribute(attr)) return el; el = el.parentNode; } return null; }
   var add = closestAttr("data-add"), inc = closestAttr("data-inc"), dec = closestAttr("data-dec"),
+      del = closestAttr("data-del"),
       open = closestAttr("data-open"), chip = closestAttr("data-cat"), lb = closestAttr("data-lb"),
-      tog = closestAttr("data-toggle"), del = closestAttr("data-del"), cls = closestAttr("data-close");
+      cls = closestAttr("data-close");
   if(add){ var d = dishById(add.getAttribute("data-add")); setQty(d.id, (cart[d.id] || 0) + d.min); toast("تزاد للسلة: " + d.ar); return; }
   if(inc){ var d2 = dishById(inc.getAttribute("data-inc")); setQty(d2.id, (cart[d2.id] || 0) + d2.min); return; }
   if(dec){ var d3 = dishById(dec.getAttribute("data-dec")); setQty(d3.id, (cart[d3.id] || 0) - d3.min); return; }
+  if(del){ setQty(del.getAttribute("data-del"), 0); return; }
   if(open){ openDish(open.getAttribute("data-open")); return; }
   if(chip){ activeCat = chip.getAttribute("data-cat"); renderChips(); renderMenu(); return; }
   if(lb){ var d4 = dishById(lb.getAttribute("data-lb")); $("#lbImg").src = imgOf(d4); $("#lbCap").textContent = d4.ar; openModal("#lightbox"); return; }
-  if(tog){ var d5 = dishById(tog.getAttribute("data-toggle")); d5.hidden = !d5.hidden; renderOwner(); renderMenu(); renderFeatured(); renderBoxes(); return; }
-  if(del){ var id6 = del.getAttribute("data-del"); DISHES = DISHES.filter(function(x){ return x.id !== id6; }); delete cart[id6]; renderOwner(); renderMenu(); renderFeatured(); renderBoxes(); syncCartUI(); return; }
   if(cls){ closeAll(); return; }
 });
 
@@ -1047,7 +1135,10 @@ document.addEventListener("click", function(e){
   $$("[data-close]").forEach(function(b){ b.addEventListener("click", closeAll); });
   $("#overlay").addEventListener("click", closeAll);
   document.addEventListener("keydown", function(e){ if(e.key === "Escape") closeAll(); });
-  $("#cartBar").addEventListener("click", checkout);
+  $("#cartBar").addEventListener("click", openCartSheet);
+  var cbGo = document.querySelector("#cartBar .cb-go");
+  if(cbGo) cbGo.addEventListener("click", function(e){ e.stopPropagation(); checkout(); });
+  $("#cartCheckout").addEventListener("click", checkout);
 
   $("#searchInput").addEventListener("input", function(){ query = this.value.trim(); renderMenu(); });
 
@@ -1056,18 +1147,6 @@ document.addEventListener("click", function(e){
   $("#dmAdd").addEventListener("click", function(){ var nm = dishById(dmId).ar; setQty(dmId, dmQty); closeAll(); toast("تزاد للسلة: " + nm); });
 
   $("#brandTap").addEventListener("click", function(e){ e.preventDefault(); brandTapped(); window.scrollTo({top:0, behavior:"smooth"}); });
-  $("#ownerList").addEventListener("change", function(e){
-    var inp = e.target; if(!inp.getAttribute || !inp.getAttribute("data-price")) return;
-    var d = dishById(inp.getAttribute("data-price")); var v = parseInt(inp.value, 10);
-    if(d && !isNaN(v) && v >= 0){ d.price = v; renderMenu(); renderFeatured(); renderBoxes(); syncCartUI(); toast("تبدل السعر: " + d.ar + " ← " + fmt(v)); }
-  });
-  $("#nwAdd").addEventListener("click", function(){
-    var nm = $("#nwName").value.trim(); var pr = parseInt($("#nwPrice").value, 10);
-    if(!nm || isNaN(pr) || pr < 0){ toast("عمّري اسم الطبق والسعر", true); return; }
-    DISHES.push({id:"custom-" + Date.now(), cat:$("#nwCat").value, ar:nm, fr:"Nouveau", price:pr, min:parseInt($("#nwMin").value, 10), desc:"", img:"assets/logo.jpg"});
-    $("#nwName").value = ""; $("#nwPrice").value = "";
-    renderOwner(); renderMenu(); toast("تزاد الطبق: " + nm);
-  });
 
   var counted = {};
   function runCounter(el){
@@ -1097,6 +1176,360 @@ document.addEventListener("click", function(e){
   window.addEventListener("load", function(){ setTimeout(function(){ $("#loader").classList.add("done"); }, 450); });
   setTimeout(function(){ $("#loader").classList.add("done"); }, 2600);
 })();
+</script>
+<script>
+/* ============ Sushina v2 cloud (sv2) — fully independent from the old site (sn) ============ */
+(function(){
+  if(typeof window.supabase === "undefined") return;
+  var sb = window.supabase.createClient("https://chosrqzpuczmirrxmnkf.supabase.co", "sb_publishable__e-8by0NKHyY-mnRowNtqg_zRr8Fq_q");
+  window.sv2Sb = sb;
+  window.sv2Settings = null;
+  var embeddedMin = {};
+  DISHES.forEach(function(d){ if(d.min) embeddedMin[d.id] = d.min; });
+  function renderAll(){
+    renderChips(); renderMenu(); renderFeatured(); renderBoxes(); renderGallery(); renderCart();
+    if($("#ownerModal").classList.contains("on") && window.sv2RenderOwnerList) window.sv2RenderOwnerList();
+  }
+  function applyDishes(rows){
+    if(!rows || !rows.length) return;
+    DISHES = rows.map(function(r){
+      return {id:r.id, cat:r.cat, fr:r.fr, ar:r.ar, desc:r.ingredients || "", price:r.price,
+        min:(r.min_qty != null ? r.min_qty : (embeddedMin[r.id] || 1)),
+        img:r.img || "", imgs:(r.imgs && r.imgs.length) ? r.imgs : [],
+        sort:r.sort || 0, active:r.active !== false, hidden:r.active === false};
+    });
+    var keep = {}; DISHES.forEach(function(d){ keep[d.id] = 1; });
+    for(var k in cart){ if(!keep[k]) delete cart[k]; }
+    renderAll();
+  }
+  function applyCats(rows){
+    if(!rows || !rows.length) return;
+    CATS = rows.map(function(r){ return {id:r.id, fr:r.fr, ar:r.ar, sort:r.sort || 0}; });
+    renderAll();
+  }
+  function applySettings(s){
+    if(!s) return;
+    window.sv2Settings = s;
+    if(s.whatsapp){
+      var w = String(s.whatsapp).replace(/\D/g, "");
+      if(w){ WA = w; $$('a[href*="wa.me/"]').forEach(function(a){ a.href = "https://wa.me/" + WA; }); }
+    }
+    if(s.instagram){
+      var ig = String(s.instagram).replace(/^@/, "").trim();
+      if(ig){
+        $$('a[href*="instagram.com/"]').forEach(function(a){ a.href = "https://www.instagram.com/" + ig; });
+        $$("[dir=ltr]").forEach(function(el){ if(/^@[\w.]+$/.test(el.textContent.trim())) el.textContent = "@" + ig; });
+      }
+    }
+    if(s.shop_name){ $$(".brand .script").forEach(function(el){ el.textContent = s.shop_name; }); }
+  }
+  window.sv2Reload = function(){
+    sb.from("sv2_dishes").select("*").order("sort", {ascending:true}).then(function(res){ if(res.data) applyDishes(res.data); }).catch(function(){});
+    sb.from("sv2_cats").select("*").order("sort", {ascending:true}).then(function(res){ if(res.data) applyCats(res.data); }).catch(function(){});
+    sb.from("sv2_settings").select("*").eq("id", 1).maybeSingle().then(function(res){ if(res.data) applySettings(res.data); }).catch(function(){});
+  };
+  window.sv2Reload();
+  try{
+    sb.channel("sv2-dishes").on("postgres_changes", {event:"*", schema:"public", table:"sv2_dishes"}, function(){ window.sv2Reload(); }).subscribe();
+    sb.channel("sv2-cats").on("postgres_changes", {event:"*", schema:"public", table:"sv2_cats"}, function(){ window.sv2Reload(); }).subscribe();
+    sb.channel("sv2-settings").on("postgres_changes", {event:"*", schema:"public", table:"sv2_settings"}, function(){ window.sv2Reload(); }).subscribe();
+  }catch(e){}
+})();
+</script>
+<script>
+/* ============ Owner mode (sv2): 4 taps on the logo — the code is checked server-side only ============ */
+var OWNER_PROJECT = "sv2";
+function ownerCreds(){ try{ return JSON.parse(localStorage.getItem("sv2_owner_login") || "null"); }catch(e){ return null; } }
+function showCodeErr(msg){ var e = $("#ownErr"); if(e){ e.style.display = "block"; e.textContent = msg; } }
+function openCodePrompt(){
+  $("#ownCode").value = ""; $("#ownErr").style.display = "none";
+  openModal("#codeModal");
+  setTimeout(function(){ var i = $("#ownCode"); if(i) i.focus(); }, 80);
+}
+function unlockOwner(){ closeAll(); sv2RenderOwner(); openModal("#ownerModal"); toast("مرحباً بسلامتك — راكي في لوحة المالكة، التعديلات تتحفظ"); }
+window.sv2Gate = function(){
+  var saved = ownerCreds();
+  var sb = window.sv2Sb;
+  if(saved && saved.project === OWNER_PROJECT && sb){
+    sb.rpc("sv2_check_code", {p_project: OWNER_PROJECT, p_code: saved.code}).then(function(res){
+      if(!res.error && res.data === true) unlockOwner();
+      else { openCodePrompt(); if(res.error) showCodeErr("ما قدرناش نتأكدو درك — " + res.error.message); }
+    });
+    return;
+  }
+  openCodePrompt();
+};
+$("#ownLogin").addEventListener("click", function(){
+  var code = $("#ownCode").value;
+  var sb = window.sv2Sb;
+  if(!code){ showCodeErr("اكتبي الكود أولاً"); return; }
+  if(!sb){ showCodeErr("Supabase ما توفرش — تأكدي من الاتصال وعاودي حمّلي الصفحة"); return; }
+  sb.rpc("sv2_check_code", {p_project: OWNER_PROJECT, p_code: code}).then(function(res){
+    if(res.error){ showCodeErr("ما قدرناش نتأكدو درك — " + res.error.message); return; }
+    if(res.data === true){
+      try{ localStorage.setItem("sv2_owner_login", JSON.stringify({project: OWNER_PROJECT, code: code})); }catch(e){}
+      unlockOwner();
+    } else showCodeErr("الكود غالط — عاود جرّب");
+  });
+});
+$("#ownCode").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); $("#ownLogin").click(); } });
+$("#ownLogout").addEventListener("click", function(){ try{ localStorage.removeItem("sv2_owner_login"); }catch(e){} location.reload(); });
+
+/* ---------- Panel rendering ---------- */
+function sv2FillCatSelect(selVal){
+  var sel = $("#edCat"); if(!sel) return;
+  sel.innerHTML = CATS.map(function(c){ return '<option value="' + c.id + '">' + c.ar + '</option>'; }).join("");
+  if(selVal) sel.value = selVal;
+}
+function sv2RenderOwnerList(){
+  var host = $("#ownerList"); if(!host) return;
+  host.innerHTML = DISHES.map(function(d){
+    var c = catById(d.cat);
+    var off = (d.active === false || d.hidden);
+    return '<div class="o-row"><div class="nm">' + d.ar + '<small>' + (c ? c.ar : d.cat) + (d.min > 1 ? ' • من ' + d.min + ' قطع' : '') + '</small></div>' +
+      '<input type="number" min="0" step="10" value="' + (d.price == null ? "" : d.price) + '" data-oprice="' + d.id + '" aria-label="سعر ' + d.ar + '">' +
+      '<button class="tg' + (off ? " off" : "") + '" data-otoggle="' + d.id + '">' + (off ? "مخفي" : "متوفر") + '</button>' +
+      '<button class="tg" data-oedit="' + d.id + '">عدّلي</button>' +
+      '<button class="del" data-odel="' + d.id + '" aria-label="حذف">✕</button></div>';
+  }).join("");
+}
+function sv2RenderOwner(){
+  sv2FillCatSelect();
+  sv2RenderOwnerList();
+  sv2ResetDishForm();
+  var s = window.sv2Settings || {};
+  $("#setName").value = s.shop_name || "Sushina";
+  $("#setIg").value = s.instagram || "sushina.sushi";
+  $("#setWa").value = s.whatsapp || WA;
+  $("#setRulesFr").value = s.rules_fr || "";
+  $("#setRulesAr").value = s.rules_ar || "";
+}
+window.sv2RenderOwner = sv2RenderOwner;
+window.sv2RenderOwnerList = sv2RenderOwnerList;
+
+/* ---------- Dish RPC helpers ---------- */
+function dishRow(d, patch){
+  var row = {id:d.id, cat:d.cat, fr:d.fr || d.ar, ar:d.ar || d.fr, ingredients:d.desc || "",
+    price:(d.price == null ? null : d.price), min_qty:d.min || 1,
+    img:(d.imgs && d.imgs.length) ? d.imgs[0] : (d.img || ""), imgs:(d.imgs && d.imgs.length) ? d.imgs : [],
+    sort:d.sort || 0, active:!(d.active === false || d.hidden)};
+  if(!row.imgs.length && row.img && row.img !== "LOGO") row.imgs = [row.img];
+  if(patch) for(var k in patch) row[k] = patch[k];
+  return row;
+}
+function upsertDishRow(row, done){
+  var sb = window.sv2Sb; var cr = ownerCreds() || {};
+  if(!sb){ toast("Supabase ما توفرش — التعديل ما تحفظش", true); return; }
+  sb.rpc("sv2_upsert_dish_v2", {p_project: OWNER_PROJECT, p_code: cr.code, p_dish: row}).then(function(res){
+    if(res.error){
+      sb.rpc("sv2_upsert_dish", {p_project: OWNER_PROJECT, p_code: cr.code, p_dish: row}).then(function(r2){
+        if(r2.error){ toast("خطأ في الحفظ: " + r2.error.message, true); return; }
+        if(done) done();
+      });
+      return;
+    }
+    if(done) done();
+  });
+}
+function sv2DeleteDish(id){
+  var sb = window.sv2Sb; var cr = ownerCreds() || {};
+  if(!sb){ toast("Supabase ما توفرش — الحذف ما تمش", true); return; }
+  sb.rpc("sv2_delete_dish", {p_project: OWNER_PROJECT, p_code: cr.code, p_id: id}).then(function(res){
+    if(res.error){ toast("خطأ في الحذف: " + res.error.message, true); return; }
+    delete cart[id];
+    if($("#edId").value === id) sv2ResetDishForm();
+    window.sv2Reload();
+    toast("الطبق تمسح من القائمة");
+  });
+}
+
+/* ---------- Dish form + photos (up to 5, first = cover) ---------- */
+var _editImgs = [], _editNew = [];
+function resizePhoto(file, cb){
+  var img = new Image();
+  img.onload = function(){
+    var max = 720, w = img.width, h = img.height;
+    if(w > max){ h = Math.round(h * max / w); w = max; }
+    if(h > max){ w = Math.round(w * max / h); h = max; }
+    var cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+    cv.getContext("2d").drawImage(img, 0, 0, w, h);
+    cv.toBlob(function(b){ cb(b || file); }, "image/jpeg", 0.85);
+  };
+  img.onerror = function(){ cb(file); };
+  img.src = URL.createObjectURL(file);
+}
+function editPhotosAll(){ return _editImgs.concat(_editNew.map(function(p){ return p.url; })); }
+function sv2RenderEditPhotos(){
+  var box = $("#edPhotos"); if(!box) return;
+  var all = editPhotosAll(); var html = "";
+  for(var i = 0; i < all.length; i++){
+    html += '<span style="position:relative;display:inline-block"><img src="' + all[i] + '" alt="" style="width:76px;height:76px;object-fit:cover;border-radius:10px;border:1px solid var(--line2);display:block">' +
+      (i === 0 ? '<span style="position:absolute;bottom:4px;inset-inline-start:4px;background:var(--pink2);color:#fff;font-size:10px;font-weight:800;padding:2px 7px;border-radius:99px">الغلاف</span>' : '') +
+      '<button type="button" data-photodel="' + i + '" aria-label="حذف التصويرة" style="position:absolute;top:-7px;inset-inline-end:-7px;width:22px;height:22px;border-radius:50%;background:#C0392B;color:#fff;font-size:13px;font-weight:800;line-height:1;display:grid;place-items:center;padding:0">×</button></span>';
+  }
+  box.innerHTML = html;
+  var full = all.length >= 5;
+  $("#edPhoto").style.display = full ? "none" : "";
+  $("#edPhotoHint").textContent = full ? "وصلتي لـ 5 تصاور — امسحي وحدة باش تزيدي أخرى." : "بلا تصويرة، الطبق يبين باللوغو. الأولى هي الغلاف.";
+}
+function sv2ResetDishForm(){
+  $("#edId").value = ""; $("#edAr").value = ""; $("#edFr").value = ""; $("#edDesc").value = "";
+  $("#edPrice").value = ""; $("#edMin").value = "1"; $("#edActive").value = "1";
+  sv2FillCatSelect();
+  _editImgs = []; _editNew = []; sv2RenderEditPhotos();
+  var del = $("#edDelete"); del.classList.add("hidden"); del.removeAttribute("data-armed"); del.textContent = "امسحي الطبق";
+  $("#edTitle").textContent = "زيدي طبق جديد";
+}
+function sv2EditDish(id){
+  var d = dishById(id); if(!d) return;
+  sv2ResetDishForm();
+  $("#edId").value = d.id;
+  $("#edAr").value = d.ar || ""; $("#edFr").value = d.fr || ""; $("#edDesc").value = d.desc || "";
+  $("#edPrice").value = (d.price == null ? "" : d.price);
+  $("#edMin").value = d.min || 1;
+  $("#edCat").value = d.cat;
+  $("#edActive").value = (d.active === false || d.hidden) ? "0" : "1";
+  _editImgs = (d.imgs && d.imgs.length) ? d.imgs.slice() : ((d.img && d.img !== "LOGO") ? [d.img] : []);
+  _editNew = []; sv2RenderEditPhotos();
+  $("#edDelete").classList.remove("hidden");
+  $("#edTitle").textContent = "عدّلي الطبق";
+  $("#edTitle").scrollIntoView({behavior:"smooth", block:"start"});
+}
+$("#edPhotos").addEventListener("click", function(e){
+  var b = e.target;
+  while(b && b !== document){ if(b.getAttribute && b.getAttribute("data-photodel")) break; b = b.parentNode; }
+  if(!b || !b.getAttribute || !b.getAttribute("data-photodel")) return;
+  var i = parseInt(b.getAttribute("data-photodel"), 10);
+  if(i < _editImgs.length) _editImgs.splice(i, 1); else _editNew.splice(i - _editImgs.length, 1);
+  sv2RenderEditPhotos();
+});
+$("#edPhoto").addEventListener("change", function(){
+  var f = this.files[0]; this.value = ""; if(!f) return;
+  if(editPhotosAll().length >= 5){ toast("حتى 5 تصاور برك للطبق", true); return; }
+  resizePhoto(f, function(blob){ _editNew.push({blob: blob, url: URL.createObjectURL(blob)}); sv2RenderEditPhotos(); });
+});
+$("#edReset").addEventListener("click", function(){ sv2ResetDishForm(); });
+$("#edDelete").addEventListener("click", function(){
+  var id = $("#edId").value; if(!id) return;
+  if(this.getAttribute("data-armed")){ this.removeAttribute("data-armed"); this.textContent = "امسحي الطبق"; sv2DeleteDish(id); return; }
+  this.setAttribute("data-armed", "1"); this.textContent = "متأكدة؟ اضغطي مرة أخرى للحذف";
+  var b = this;
+  setTimeout(function(){ b.removeAttribute("data-armed"); b.textContent = "امسحي الطبق"; }, 3500);
+});
+$("#edSave").addEventListener("click", function(){
+  var sb = window.sv2Sb;
+  if(!sb){ toast("Supabase ما توفرش — الطبق ما تحفظش", true); return; }
+  var ar = $("#edAr").value.trim(), fr = $("#edFr").value.trim();
+  if(!ar && !fr){ toast("اكتبي اسم الطبق", true); return; }
+  var prTxt = $("#edPrice").value.trim();
+  var p = prTxt === "" ? null : parseInt(prTxt, 10);
+  if(p != null && (isNaN(p) || p < 0)){ toast("السعر لازم يكون رقم صحيح", true); return; }
+  var mn = parseInt($("#edMin").value, 10); if(isNaN(mn) || mn < 1) mn = 1;
+  var catVal = $("#edCat").value;
+  var id = $("#edId").value;
+  var old = id ? dishById(id) : null;
+  var rowId = id || ("d" + Date.now());
+  var sort = 0;
+  DISHES.forEach(function(x){ if(x.cat === catVal && (x.sort || 0) > sort) sort = x.sort || 0; });
+  sort = old ? (old.sort || 0) : sort + 1;
+  var finish = function(imgs, photoFailed){
+    var row = {id: rowId, cat: catVal, fr: fr || ar, ar: ar || fr, ingredients: $("#edDesc").value.trim(),
+      price: p, min_qty: mn, img: imgs.length ? imgs[0] : (old ? (old.img || "") : "LOGO"), imgs: imgs,
+      sort: sort, active: $("#edActive").value === "1"};
+    upsertDishRow(row, function(){
+      window.sv2Reload();
+      sv2ResetDishForm();
+      if(photoFailed) toast("الطبق تحفظ ✅ — بصح كاينة تصويرة ما ترفعاتش، الطبق يبين بلا بيها", true);
+      else toast("تحفظ ✅ — الطبق يبان عند الزبونات أوتوماتيك");
+    });
+  };
+  var staged = _editNew.slice(), kept = _editImgs.slice();
+  if(!staged.length){ finish(kept, false); return; }
+  toast("جارٍ رفع التصاور…");
+  var uploaded = [], failed = false;
+  var upOne = function(idx){
+    if(idx >= staged.length){ finish(kept.concat(uploaded), failed); return; }
+    var tries = 0;
+    var doUpload = function(){
+      tries++;
+      var path = rowId + "/" + Date.now() + "-" + idx + ".jpg";
+      sb.storage.from("sv2-photos").upload(path, staged[idx].blob, {contentType: "image/jpeg"}).then(function(res){
+        if(res.error){
+          if(tries < 2){ setTimeout(doUpload, 1500); return; }
+          failed = true; upOne(idx + 1); return;
+        }
+        uploaded.push(sb.storage.from("sv2-photos").getPublicUrl(path).data.publicUrl);
+        upOne(idx + 1);
+      });
+    };
+    doUpload();
+  };
+  upOne(0);
+});
+
+/* ---------- Owner list quick actions ---------- */
+$("#ownerList").addEventListener("change", function(e){
+  var inp = e.target;
+  if(!inp.getAttribute || !inp.getAttribute("data-oprice")) return;
+  var d = dishById(inp.getAttribute("data-oprice")); if(!d) return;
+  var v = parseInt(inp.value, 10);
+  if(isNaN(v) || v < 0){ toast("السعر لازم يكون رقم صحيح", true); sv2RenderOwnerList(); return; }
+  upsertDishRow(dishRow(d, {price: v}), function(){ window.sv2Reload(); toast("تحفظ ✅ — السعر تبدل عند الزبونات"); });
+});
+$("#ownerList").addEventListener("click", function(e){
+  function closestAttr(attr){ var el = e.target; while(el && el !== document){ if(el.getAttribute && el.getAttribute(attr)) return el; el = el.parentNode; } return null; }
+  var tog = closestAttr("data-otoggle"), ed = closestAttr("data-oedit"), del = closestAttr("data-odel");
+  if(tog){
+    var d = dishById(tog.getAttribute("data-otoggle")); if(!d) return;
+    var nowOff = !(d.active === false || d.hidden);
+    upsertDishRow(dishRow(d, {active: !nowOff}), function(){ window.sv2Reload(); toast(nowOff ? "الطبق تخفى من القائمة" : "الطبق رجع يبين في القائمة"); });
+    return;
+  }
+  if(ed){ sv2EditDish(ed.getAttribute("data-oedit")); return; }
+  if(del){
+    var id = del.getAttribute("data-odel");
+    if(del.getAttribute("data-armed")){ sv2DeleteDish(id); return; }
+    del.setAttribute("data-armed", "1");
+    del.textContent = "أكيد";
+    del.style.cssText = "width:auto;padding:0 10px;border-radius:99px;background:var(--pink2);color:#fff;font-weight:800;font-size:12px;height:36px";
+    toast("اضغطي مرة أخرى على «أكيد» باش يتأكد الحذف", true);
+    setTimeout(function(){ del.removeAttribute("data-armed"); del.textContent = "✕"; del.style.cssText = ""; }, 3000);
+    return;
+  }
+});
+
+/* ---------- New category ---------- */
+$("#ncAdd").addEventListener("click", function(){
+  var sb = window.sv2Sb; var cr = ownerCreds() || {};
+  if(!sb){ toast("Supabase ما توفرش — الصنف ما تحفظش", true); return; }
+  var catFr = $("#ncFr").value.trim();
+  var catAr = $("#ncAr").value.trim() || catFr;
+  if(!catFr){ toast("اكتبي اسم الصنف بالفرنسية", true); return; }
+  var newId = catFr.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || ("cat-" + Date.now());
+  if(catById(newId)){ toast("هاذ الصنف موجود من قبل", true); return; }
+  sb.rpc("sv2_upsert_cat", {p_project: OWNER_PROJECT, p_code: cr.code, p_cat: {id: newId, fr: catFr, ar: catAr, sort: CATS.length + 1}}).then(function(res){
+    if(res.error){ toast("خطأ في الحفظ: " + res.error.message, true); return; }
+    $("#ncFr").value = ""; $("#ncAr").value = "";
+    window.sv2Reload();
+    setTimeout(function(){ sv2FillCatSelect(newId); }, 700);
+    toast("تحفظ ✅ — الصنف الجديد تزاد");
+  });
+});
+
+/* ---------- Settings ---------- */
+$("#setSave").addEventListener("click", function(){
+  var sb = window.sv2Sb; var cr = ownerCreds() || {};
+  if(!sb){ toast("Supabase ما توفرش — الإعدادات ما تحفظتش", true); return; }
+  var row = {shop_name: $("#setName").value.trim() || "Sushina",
+    instagram: $("#setIg").value.trim().replace(/^@/, "") || "sushina.sushi",
+    whatsapp: $("#setWa").value.replace(/\D/g, "") || "213562643800",
+    rules_fr: $("#setRulesFr").value, rules_ar: $("#setRulesAr").value};
+  sb.rpc("sv2_upsert_settings", {p_project: OWNER_PROJECT, p_code: cr.code, p_settings: row}).then(function(res){
+    if(res.error){ toast("خطأ في الحفظ: " + res.error.message, true); return; }
+    window.sv2Reload();
+    toast("تحفظ ✅ — الإعدادات تبدلت");
+  });
+});
 </script>
 </body>
 </html>
